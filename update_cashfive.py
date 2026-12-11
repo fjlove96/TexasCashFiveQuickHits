@@ -32,7 +32,6 @@ def fetch_latest_draws():
 
         m, d, y = int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3))
 
-        # Extract numbers specifically from the table columns after the date column (Cash 5 numbers are 1-35)
         numbers = []
         for col in cols[1:]:
             found = re.findall(r'\b([1-9]|[1-2][0-9]|3[0-5])\b', col.get_text())
@@ -49,38 +48,36 @@ def fetch_latest_draws():
 
 def main():
     fetched = fetch_latest_draws()
-    if not fetched:
-        print("No draws fetched.")
-        return
 
-    fetched.sort(key=lambda item: item[0])
-
-    valid_lines = []
+    all_draws = {}
     if os.path.exists(CSV_FILE):
         with open(CSV_FILE, "r", encoding="utf-8") as f:
             for line in f:
-                valid_lines.append(line.strip())
-
-    existing_valid = set()
-    for line in valid_lines:
-        parts = line.split(",")
-        if len(parts) >= 9:
-            try:
-                existing_valid.add((int(parts[3]), int(parts[1]), int(parts[2])))
-            except ValueError:
-                pass
+                line_str = line.strip()
+                if not line_str:
+                    continue
+                parts = line_str.split(",")
+                if len(parts) >= 9:
+                    try:
+                        m, d, y = int(parts[1]), int(parts[2]), int(parts[3])
+                        all_draws[(y, m, d)] = line_str
+                    except ValueError:
+                        continue
 
     added_count = 0
-    with open(CSV_FILE, "w", encoding="utf-8") as f:
-        for line in valid_lines:
-            f.write(line + "\n")
-        for date_tuple, csv_line in fetched:
-            if date_tuple not in existing_valid:
-                f.write(csv_line + "\n")
-                print(f"Added new draw: {csv_line}")
-                added_count += 1
+    for date_tuple, csv_line in fetched:
+        if date_tuple not in all_draws:
+            all_draws[date_tuple] = csv_line
+            print(f"Added new draw: {csv_line}")
+            added_count += 1
 
-    print(f"Sync finished. Added {added_count} new draws.")
+    sorted_dates = sorted(all_draws.keys(), reverse=True)
+
+    with open(CSV_FILE, "w", encoding="utf-8") as f:
+        for y, m, d in sorted_dates:
+            f.write(all_draws[(y, m, d)] + "\n")
+
+    print(f"Sync finished. Added {added_count} new draws. Total draws: {len(sorted_dates)}")
 
 if __name__ == "__main__":
     main()
