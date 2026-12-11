@@ -7,6 +7,7 @@ CSV_FILE = "cashfive.csv"
 
 def fetch_latest_draws():
     urls = [
+        "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/index.html",
         "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/Winning_Numbers/index.html",
         "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/Winning_Numbers/2026.html"
     ]
@@ -50,6 +51,7 @@ def fetch_latest_draws():
 
 def main():
     fetched = fetch_latest_draws()
+    print(f"Fetched {len(fetched)} potential draw entries from URLs.")
 
     all_draws = {}
     if os.path.exists(CSV_FILE):
