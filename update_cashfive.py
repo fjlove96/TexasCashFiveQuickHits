@@ -16,10 +16,12 @@ def fetch_latest_draws():
     new_entries = []
     for url in urls:
         try:
+            print(f"Fetching {url}...")
             response = requests.get(url, headers=headers, timeout=15)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
             rows = soup.find_all("tr")
+            print(f"Found {len(rows)} table rows on {url}")
 
             for row in rows:
                 cols = row.find_all(['td', 'th'])
@@ -32,6 +34,7 @@ def fetch_latest_draws():
                     continue
 
                 m, d, y = int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3))
+                print(f"Parsed Date: {m}/{d}/{y} from row: {row_text.strip().replace(chr(10), ' | ')}")
 
                 numbers = []
                 for col in cols[1:]:
@@ -43,6 +46,7 @@ def fetch_latest_draws():
 
                 if len(numbers) >= 5:
                     nums = numbers[:5]
+                    print(f"--> Extracted numbers for {m}/{d}/{y}: {nums}")
                     new_entries.append(((y, m, d), f"Cash Five,{m},{d},{y}," + ",".join(str(n) for n in nums)))
         except Exception as e:
             print(f"Error fetching {url}: {e}")
@@ -51,7 +55,7 @@ def fetch_latest_draws():
 
 def main():
     fetched = fetch_latest_draws()
-    print(f"Fetched {len(fetched)} potential draw entries from URLs.")
+    print(f"Total fetched entries: {len(fetched)}")
 
     all_draws = {}
     if os.path.exists(CSV_FILE):
