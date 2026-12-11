@@ -6,43 +6,45 @@ from bs4 import BeautifulSoup
 CSV_FILE = "cashfive.csv"
 
 def fetch_latest_draws():
-    url = "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/Winning_Numbers/index.html"
+    urls = [
+        "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/Winning_Numbers/index.html",
+        "https://www.texaslottery.com/export/sites/lottery/Games/Cash_Five/Winning_Numbers/2026.html"
+    ]
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
-    try:
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
-    except Exception as e:
-        print(f"Error fetching Texas Lottery web page: {e}")
-        return []
-
-    soup = BeautifulSoup(response.text, "html.parser")
-    rows = soup.find_all("tr")
     new_entries = []
+    for url in urls:
+        try:
+            response = requests.get(url, headers=headers, timeout=15)
+            response.raise_for_status()
+            soup = BeautifulSoup(response.text, "html.parser")
+            rows = soup.find_all("tr")
 
-    for row in rows:
-        cols = row.find_all(['td', 'th'])
-        if len(cols) < 2:
-            continue
+            for row in rows:
+                cols = row.find_all(['td', 'th'])
+                if len(cols) < 2:
+                    continue
 
-        row_text = row.get_text()
-        date_match = re.search(r'(\d{1,2})/(\d{1,2})/(\d{4})', row_text)
-        if not date_match:
-            continue
+                row_text = row.get_text()
+                date_match = re.search(r'(\d{1,2})/(\d{1,2})/(\d{4})', row_text)
+                if not date_match:
+                    continue
 
-        m, d, y = int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3))
+                m, d, y = int(date_match.group(1)), int(date_match.group(2)), int(date_match.group(3))
 
-        numbers = []
-        for col in cols[1:]:
-            found = re.findall(r'\b([1-9]|[1-2][0-9]|3[0-5])\b', col.get_text())
-            for f in found:
-                val = int(f)
-                if val <= 35 and val != m and val != d and val != y and val != (y % 100):
-                    numbers.append(val)
+                numbers = []
+                for col in cols[1:]:
+                    found = re.findall(r'\b([1-9]|[1-2][0-9]|3[0-5])\b', col.get_text())
+                    for f in found:
+                        val = int(f)
+                        if val <= 35 and val != m and val != d and val != y and val != (y % 100):
+                            numbers.append(val)
 
-        if len(numbers) >= 5:
-            nums = numbers[:5]
-            new_entries.append(((y, m, d), f"Cash Five,{m},{d},{y}," + ",".join(str(n) for n in nums)))
+                if len(numbers) >= 5:
+                    nums = numbers[:5]
+                    new_entries.append(((y, m, d), f"Cash Five,{m},{d},{y}," + ",".join(str(n) for n in nums)))
+        except Exception as e:
+            print(f"Error fetching {url}: {e}")
 
     return new_entries
 
